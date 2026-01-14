@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Darkz UI Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#0b0f16;
+  --panel:#111827;
+  --panel2:#0e1422;
+  --border:#1f2a44;
+  --accent:#4f9cff;
+  --text:#e6ebf5;
+  --muted:#8b93a7;
+}
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+body{margin:0;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+.topbar{height:58px;display:flex;align-items:center;padding:0 16px;gap:14px;background:linear-gradient(180deg,#0f1626,#0b0f16);border-bottom:1px solid var(--border);}
+.brand{font-weight:700}
+.tabs{display:flex;gap:6px}
+.tab{padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--muted);}
+.tab.active{background:var(--panel);color:var(--text);}
+.main{display:flex;height:calc(100vh - 58px);}
+.sidebar{width:270px;background:var(--panel2);border-right:1px solid var(--border);padding:12px;overflow:auto;}
+.section{margin-bottom:14px;}
+.section h4{margin:6px 0;font-size:12px;text-transform:uppercase;color:var(--muted);}
+.btn{width:100%;padding:10px;margin-bottom:6px;background:var(--panel);border:1px solid var(--border);border-radius:10px;color:var(--text);cursor:pointer;}
+.btn:hover{border-color:var(--accent);}
+.content{flex:1;display:flex;flex-direction:column;}
+.canvas{flex:1;padding:16px;overflow:auto;}
+.preview{border:1px dashed #2c365f;border-radius:14px;padding:12px;margin-bottom:12px;}
+.item{background:var(--panel);border:1px solid var(--border);padding:10px;border-radius:10px;margin-bottom:8px;cursor:pointer;}
+.item.active{border-color:var(--accent);}
+.editor{width:320px;background:var(--panel2);padding:12px;overflow:auto;}
+.editor label{font-size:12px;color:var(--muted);display:block;margin-top:10px;}
+.editor input,.editor textarea{width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px;}
+.editor textarea{resize:vertical;height:80px;}
+.hidden{display:none;}
+.copy-btn{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:10px;cursor:pointer;margin-bottom:6px;}
+.copy-btn:hover{opacity:.8;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">DARKZ BUILDER</div>
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">Dashboard</div>
+    <div class="tab" data-tab="builder">Builder</div>
+    <div class="tab" data-tab="preview">Preview</div>
+    <div class="tab" data-tab="obfuscator">Obfuscator</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="sidebar" id="sidebar">
+    <!-- Sections populated by JS -->
+  </div>
+  <div class="content">
+    <div class="canvas">
+      <div id="preview" class="preview"></div>
+    </div>
+    <div class="editor" id="editor"></div>
+  </div>
+</div>
+
+<script>
+// TAB SWITCH
+const tabBtns=document.querySelectorAll('.tab');
+let activeTab='dashboard';
+tabBtns.forEach(btn=>{
+  btn.onclick=()=>{
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab=btn.dataset.tab;
+    renderSidebar();
+  }
+});
+
+// ELEMENT DATA
+let elements=[];
+let selected=null;
+
+// DEFAULT DASHBOARD SCRIPTS
+const scripts={
+  darksaken:'loadstring(game:HttpGet("https://raw.githubusercontent.com/XXSCRIPTS/Darksaken/refs/heads/main/DarkzScriptsnoskid.lua"))()',
+  nights99:'loadstring(game:HttpGet("https://raw.githubusercontent.com/XXSCRIPTS/Darkz-99nights/refs/heads/main/noskidlilbrohaha.lua"))()'
+}
+
+// RENDER SIDEBAR BASED ON TAB
+function renderSidebar(){
+  const sb=document.getElementById('sidebar');
+  sb.innerHTML='';
+  if(activeTab==='dashboard'){
+    sb.innerHTML=`<div class="section"><h4>Scripts</h4>
+      <button class="copy-btn" onclick="copyScript('darksaken')">Copy DarkSaken Script</button>
+      <button class="copy-btn" onclick="copyScript('nights99')">Copy 99Nights Script</button>
+    </div>`;
+  } else if(activeTab==='builder'){
+    sb.innerHTML=`
+    <div class="section"><h4>Tabs</h4><button class="btn" onclick="addTab()">Add Tab</button></div>
+    <div class="section"><h4>WindUI</h4>
+      <button class="btn" onclick="addElement('toggle','windui')">Toggle</button>
+      <button class="btn" onclick="addElement('button','windui')">Button</button>
+      <button class="btn" onclick="addElement('slider','windui')">Slider</button>
+      <button class="btn" onclick="addElement('dropdown','windui')">Dropdown</button>
+      <button class="btn" onclick="addElement('textbox','windui')">Textbox</button>
+    </div>
+    <div class="section"><h4>Neverlose</h4>
+      <button class="btn" onclick="addElement('toggle','neverlose')">Toggle</button>
+      <button class="btn" onclick="addElement('slider','neverlose')">Slider</button>
+      <button class="btn" onclick="addElement('dropdown','neverlose')">Dropdown</button>
+    </div>
+    <div class="section"><h4>CompKiller</h4>
+      <button class="btn" onclick="addElement('toggle','compkiller')">Toggle</button>
+      <button class="btn" onclick="addElement('button','compkiller')">Button</button>
+      <button class="btn" onclick="addElement('textbox','compkiller')">Textbox</button>
+    </div>`;
+  } else if(activeTab==='preview'){
+    sb.innerHTML=`<div class="section"><h4>Preview Info</h4>Select an element to edit</div>`;
+  } else if(activeTab==='obfuscator'){
+    sb.innerHTML=`<div class="section"><h4>Obfuscator</h4>
+    <button class="btn" onclick="obfuscate()">Obfuscate Lua</button></div>`;
+  }
+}
+
+// COPY SCRIPT FUNCTION
+function copyScript(key){
+  navigator.clipboard.writeText(scripts[key]);
+  alert(key+' copied!');
+}
+
+// ADD ELEMENTS & TABS
+function addTab(){
+  elements.push({type:'tab',name:'New Tab',icon:'home',lib:'generic',elements:[]});
+  renderPreview();
+}
+function addElement(type,lib){
+  const tab=elements.find(e=>e.type==='tab') || addTab();
+  tab.elements.push({type:type,name:type.toUpperCase(),lib:lib,options:['Option 1','Option 2'],min:1,max:500,code:'',desc:'',placeholder:'',default:''});
+  renderPreview();
+}
+
+// RENDER PREVIEW
+function renderPreview(){
+  const p=document.getElementById('preview');
+  p.innerHTML='';
+  elements.forEach((tab,i)=>{
+    const tabDiv=document.createElement('div');
+    tabDiv.className='item';
+    tabDiv.innerText='[TAB] '+tab.name;
+    tabDiv.onclick=()=>selectTab(i);
+    p.appendChild(tabDiv);
+    tab.elements.forEach((el,j)=>{
+      const elDiv=document.createElement('div');
+      elDiv.className='item';
+      elDiv.style.marginLeft='12px';
+      elDiv.innerText=`[${el.lib}] ${el.type}: ${el.name}`;
+      elDiv.onclick=()=>selectElement(i,j);
+      p.appendChild(elDiv);
+    })
+  })
+  renderEditor();
+}
+
+// SELECTION
+let selectedTab=null;
+let selectedEl=null;
+
+function selectTab(i){selectedTab=i;selectedEl=null;renderEditor();}
+function selectElement(ti,ei){selectedTab=ti;selectedEl=ei;renderEditor();}
+
+// EDITOR PANEL
+function renderEditor(){
+  const ed=document.getElementById('editor');
+  if(selectedTab===null){ed.innerHTML='Select a tab or element'; return;}
+  const tab=elements[selectedTab];
+  if(selectedEl===null){
+    ed.innerHTML=`<label>Tab Name</label><input value="${tab.name}" oninput="elements[selectedTab].name=this.value;renderPreview()">`
+    return;
+  }
+  const el=tab.elements[selectedEl];
+  let html=`<label>Name</label><input value="${el.name}" oninput="elements[selectedTab].elements[selectedEl].name=this.value;renderPreview()">`;
+  if(el.type==='toggle'||el.type==='textbox'||el.type==='button'){
+    html+=`<label>Description</label><input value="${el.desc||''}" oninput="elements[selectedTab].elements[selectedEl].desc=this.value;renderPreview()">`;
+  }
+  if(el.type==='textbox'){
+    html+=`<label>Placeholder</label><input value="${el.placeholder}" oninput="elements[selectedTab].elements[selectedEl].placeholder=this.value;renderPreview()">
+           <label>Default</label><input value="${el.default}" oninput="elements[selectedTab].elements[selectedEl].default=this.value;renderPreview()">`;
+  }
+  if(el.type==='dropdown'){
+    html+=`<label>Options (comma)</label><input value="${el.options.join(',')}" oninput="elements[selectedTab].elements[selectedEl].options=this.value.split(',');renderPreview()">`;
+  }
+  if(el.type==='slider'){
+    html+=`<label>Min</label><input type="number" value="${el.min}" oninput="elements[selectedTab].elements[selectedEl].min=this.value;renderPreview()">
+           <label>Max</label><input type="number" value="${el.max}" oninput="elements[selectedTab].elements[selectedEl].max=this.value;renderPreview()">`;
+  }
+  html+=`<label>Code</label><textarea oninput="elements[selectedTab].elements[selectedEl].code=this.value;renderPreview()">${el.code}</textarea>`;
+  ed.innerHTML=html;
+}
+
+// OBFUSCATOR
+function obfuscate(){
+  let src=generateLua();
+  const reserved=new Set(["local","function","end","true","false","nil","print","if","then","else","for","while","do","game","loadstring"]);
+  let map={},i=0;
+  src=src.replace(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g,t=>{
+    if(reserved.has(t)) return t;
+    if(!map[t]) map[t]="_"+(++i).toString(36);
+    return map[t];
+  });
+  alert('Obfuscated code:\n'+src);
+}
+
+// GENERATE LUA OUTPUT
+function generateLua(){
+  let code=`-- WindUI Loader\nlocal WindUI = loadstring(game:HttpGet("https://footagesus.github.io/WindUI/load.lua"))()\n`;
+  elements.forEach(tab=>{
+    tab.elements.forEach(el=>{
+      if(el.type==='toggle'){
+        code+=`local Toggle = Tab:Toggle({\nTitle="${el.name}",\nDesc="${el.desc}",\nIcon="bird",\nType="Checkbox",\nValue=false,\nCallback=function(state)\n${el.code}\nend\n})\n`;
+      }
+      if(el.type==='button'){
+        code+=`local Button = Tab:Button({\nTitle="${el.name}",\nDesc="${el.desc}",\nLocked=false,\nCallback=function()\n${el.code}\nend\n})\n`;
+      }
+      if(el.type==='textbox'){
+        code+=`local Textbox = Tab:Input({\nTitle="${el.name}",\nDesc="${el.desc}",\nPlaceholder="${el.placeholder}",\nDefault="${el.default}",\nCallback=function(Value)\n${el.code}\nend\n})\n`;
+      }
+      if(el.type==='slider'){
+        code+=`local Slider = Tab:Slider({\nTitle="${el.name}",\nMin=${el.min},\nMax=${el.max},\nCallback=function(Value)\n${el.code}\nend\n})\n`;
+      }
+      if(el.type==='dropdown'){
+        code+=`local Dropdown = Tab:Dropdown({\nTitle="${el.name}",\nOptions={${el.options.map(o=>`"${o}"`).join(',')}},\nCallback=function(Value)\n${el.code}\nend\n})\n`;
+      }
+    })
+  });
+  code+=`\n-- CompKiller Loader\nCompkiller:Loader("rbxassetid://",2.5).yield();\n-- CompKiller Window\nlocal Window = Compkiller.new({\nName="COMPKILLER",\nKeybind="LeftAlt",\nLogo="rbxassetid://",\nScale=Compkiller.Scale.Window,\nTextSize=15\n})\n`;
+  return code;
+}
+
+// INIT
+renderSidebar();
+renderPreview();
+</script>
+
+</body>
+</html>
+
